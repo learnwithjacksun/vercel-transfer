@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, EyeOff } from 'lucide-react'
+import { Check, ClipboardPaste, Copy, Eye, EyeOff } from 'lucide-react'
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from 'react'
 import { toast } from 'sonner'
 
@@ -79,15 +79,36 @@ export function CopyButton({ value, label = 'Copy', className = '' }: { value: s
   )
 }
 
+function PasteButton({ label, onPaste }: { label: string; onPaste: (text: string) => void }) {
+  const [pasted, setPasted] = useState(false)
+  const paste = async () => {
+    try {
+      const text = (await navigator.clipboard.readText()).trim()
+      if (!text) return toast.error('Clipboard is empty')
+      onPaste(text)
+      setPasted(true)
+      toast.success(`${label} pasted`)
+      setTimeout(() => setPasted(false), 1500)
+    } catch {
+      toast.error('Clipboard access was blocked. Paste with Ctrl+V instead.')
+    }
+  }
+  return (
+    <button type="button" onClick={paste} title="Paste" aria-label={`Paste ${label.toLowerCase()}`} className={iconButton}>
+      {pasted ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <ClipboardPaste className="h-4 w-4" />}
+    </button>
+  )
+}
+
 export function SecretInput({
   value,
   onChange,
-  copyLabel = 'Token',
+  label = 'Token',
   ...props
 }: Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'value' | 'onChange'> & {
   value: string
   onChange: (value: string) => void
-  copyLabel?: string
+  label?: string
 }) {
   const [visible, setVisible] = useState(false)
   return (
@@ -112,7 +133,7 @@ export function SecretInput({
         >
           {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         </button>
-        <CopyButton value={value} label={copyLabel} />
+        <PasteButton label={label} onPaste={onChange} />
       </div>
     </div>
   )

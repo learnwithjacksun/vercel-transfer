@@ -166,7 +166,7 @@ export function TransferPage() {
                 placeholder="Paste a Vercel access token"
                 value={sourceToken}
                 onChange={setSourceToken}
-                copyLabel="Source token"
+                label="Source token"
               />
             </Field>
             <TokenStatus me={sourceMe} />
@@ -228,7 +228,7 @@ export function TransferPage() {
                 placeholder="Paste a Vercel access token"
                 value={destToken}
                 onChange={setDestToken}
-                copyLabel="Destination token"
+                label="Destination token"
               />
             </Field>
             <TokenStatus me={destMe} />
