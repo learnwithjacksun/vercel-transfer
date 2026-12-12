@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { glass } from './ui'
 
 const REPO = import.meta.env.VITE_GITHUB_REPO?.trim() || ''
 const OWNER = REPO.split('/')[0] || ''
@@ -34,7 +35,7 @@ export function GitHubStars() {
       href={`https://github.com/${REPO}`}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex shrink-0 items-center overflow-hidden rounded-lg border border-zinc-300 bg-white text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50"
+      className={`inline-flex shrink-0 items-center overflow-hidden rounded-lg text-sm font-medium text-zinc-800 dark:text-zinc-200 ${glass}`}
       aria-label={`Star ${REPO} on GitHub`}
     >
       <span className="flex items-center gap-1.5 px-3 py-1.5">
@@ -42,7 +43,7 @@ export function GitHubStars() {
         Star
       </span>
       {stars !== undefined && (
-        <span className="flex items-center gap-1 border-l border-zinc-300 bg-zinc-50 px-3 py-1.5 tabular-nums">
+        <span className="flex items-center gap-1 border-l border-zinc-900/10 bg-white/30 px-3 py-1.5 tabular-nums dark:border-white/10 dark:bg-white/5">
           <svg viewBox="0 0 16 16" aria-hidden="true" className="h-3.5 w-3.5 fill-amber-400">
             <path d="M8 .25a.75.75 0 01.67.42l1.88 3.81 4.2.61a.75.75 0 01.42 1.28l-3.04 2.96.72 4.19a.75.75 0 01-1.09.79L8 12.33l-3.76 1.98a.75.75 0 01-1.09-.79l.72-4.19L.83 6.37a.75.75 0 01.42-1.28l4.2-.61L7.33.67A.75.75 0 018 .25z" />
           </svg>
@@ -55,19 +56,19 @@ export function GitHubStars() {
 
 export function Footer() {
   return (
-    <footer className="mt-12 text-center text-xs text-zinc-400">
+    <footer className="mt-12 text-center text-xs text-zinc-400 dark:text-zinc-500">
       Created by{' '}
       {OWNER ? (
         <a
           href={`https://github.com/${OWNER}`}
           target="_blank"
           rel="noreferrer"
-          className="text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline"
+          className="text-zinc-500 underline-offset-2 hover:text-zinc-800 hover:underline dark:text-zinc-400 dark:hover:text-zinc-200"
         >
           Gift Jacksun
         </a>
       ) : (
-        <span className="text-zinc-500">Gift Jacksun</span>
+        <span className="text-zinc-500 dark:text-zinc-400">Gift Jacksun</span>
       )}
     </footer>
   )

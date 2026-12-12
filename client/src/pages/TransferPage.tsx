@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { ExternalLink, KeyRound } from 'lucide-react'
 import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Footer, GitHubStars } from '../components/GitHub'
+import { ThemeToggle } from '../components/ThemeToggle'
 import { TokenStatus } from '../components/TokenStatus'
 import { Button, Card, CopyButton, Field, Input, SecretInput, Select, Spinner } from '../components/ui'
 import {
@@ -16,6 +18,8 @@ import {
   useTransferStatus,
 } from '../hooks/vercel'
 import { useTokens } from '../store/tokens'
+
+const TOKENS_URL = 'https://vercel.com/account/settings/tokens'
 
 const schema = z.object({
   sourceTeamId: z.string(),
@@ -126,20 +130,33 @@ export function TransferPage() {
   const done = phase.kind === 'transferring' && status.data?.done
 
   return (
-    <div className="min-h-screen bg-zinc-50">
-      <div className="mx-auto max-w-2xl px-4 py-12">
+    <div className="min-h-screen bg-zinc-50 transition-colors dark:bg-zinc-950">
+      <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+        <GitHubStars />
+        <ThemeToggle />
+      </div>
+      <div className="mx-auto max-w-2xl px-4 pt-20 pb-12">
         <header className="mb-8">
-          <div className="flex items-start justify-between gap-4">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-900">Vercel Project Transfer</h1>
-            <GitHubStars />
-          </div>
-          <p className="mt-2 text-sm text-zinc-600">
-            Move a project from a team in one Vercel account to a team in another. Create tokens at{' '}
-            <a className="underline" href="https://vercel.com/account/settings/tokens" target="_blank" rel="noreferrer">
-              vercel.com/account/settings/tokens
-            </a>
-            . Tokens stay in this browser tab's memory and are only forwarded to the Vercel API.
+          <h1 className="text-3xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">Vercel Project Transfer</h1>
+          <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
+            Move a project from a team in one Vercel account to a team in another. Tokens stay in this browser tab's
+            memory and are only forwarded to the Vercel API.
           </p>
+          <div className="mt-4 inline-flex items-stretch overflow-hidden rounded-lg border border-zinc-300 bg-white shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <a
+              href={TOKENS_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 px-3 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-50 dark:text-zinc-200 dark:hover:bg-zinc-800"
+            >
+              <KeyRound className="h-4 w-4" />
+              Create a Vercel token
+              <ExternalLink className="h-3.5 w-3.5 text-zinc-400" />
+            </a>
+            <div className="flex items-center border-l border-zinc-300 px-1 dark:border-zinc-700">
+              <CopyButton value={TOKENS_URL} label="Token page link" />
+            </div>
+          </div>
         </header>
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
@@ -193,7 +210,9 @@ export function TransferPage() {
                         </option>
                       ))}
                     </Select>
-                    {projects.error && <p className="text-xs text-red-600">{projects.error.message}</p>}
+                    {projects.error && (
+                      <p className="text-xs text-red-600 dark:text-red-400">{projects.error.message}</p>
+                    )}
                   </div>
                 </Field>
               </>
@@ -235,11 +254,11 @@ export function TransferPage() {
                   <Input placeholder="my-project" {...register('newProjectName')} />
                 </Field>
 
-                <fieldset className="rounded-lg border border-zinc-200 p-4">
-                  <legend className="px-1 text-sm font-medium text-zinc-700">
+                <fieldset className="rounded-lg border border-zinc-200 p-4 dark:border-zinc-800">
+                  <legend className="px-1 text-sm font-medium text-zinc-700 dark:text-zinc-300">
                     Paid features on destination (optional)
                   </legend>
-                  <div className="space-y-2 text-sm text-zinc-700">
+                  <div className="space-y-2 text-sm text-zinc-700 dark:text-zinc-300">
                     <label className="flex items-center gap-2">
                       <input type="checkbox" {...register('passwordProtection')} /> Password Protection
                     </label>
@@ -256,7 +275,7 @@ export function TransferPage() {
           </Card>
 
           <Card step={3} title="Transfer">
-            <ul className="list-disc space-y-1 pl-5 text-xs text-zinc-600">
+            <ul className="list-disc space-y-1 pl-5 text-xs text-zinc-600 dark:text-zinc-400">
               <li>Deployments, env vars, domains, Git link, cron jobs and settings move with the project.</li>
               <li>Integrations, logs, monitoring data, usage and log drains do not transfer.</li>
               <li>Env vars defined in vercel.json (env / build.env) are not transferred.</li>
@@ -275,8 +294,8 @@ export function TransferPage() {
             </Button>
 
             {phase.kind === 'claim' && (
-              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm">
-                <p className="font-medium text-amber-900">
+              <div className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm dark:border-amber-900/60 dark:bg-amber-950/40">
+                <p className="font-medium text-amber-900 dark:text-amber-200">
                   Open this link while logged into the destination account, choose a team, then click Transfer. It
                   expires in 24 hours. Anyone with this link can claim the project.
                 </p>
@@ -288,7 +307,7 @@ export function TransferPage() {
                     className="absolute top-1/2 right-1.5 -translate-y-1/2"
                   />
                 </div>
-                <a className="text-xs underline" href={phase.claimUrl} target="_blank" rel="noreferrer">
+                <a className="text-xs text-amber-900 underline dark:text-amber-200" href={phase.claimUrl} target="_blank" rel="noreferrer">
                   Open claim link
                 </a>
               </div>
@@ -297,7 +316,9 @@ export function TransferPage() {
             {phase.kind === 'transferring' && (
               <div
                 className={`rounded-lg border p-4 text-sm ${
-                  done ? 'border-emerald-200 bg-emerald-50 text-emerald-900' : 'border-zinc-200 bg-zinc-50 text-zinc-700'
+                  done
+                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
+                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
                 }`}
               >
                 {done ? (
@@ -318,7 +339,9 @@ export function TransferPage() {
                     <Spinner /> Transferring <strong>{phase.project}</strong>. This can take 10 seconds to 10 minutes.
                   </p>
                 )}
-                {status.error && <p className="mt-2 text-xs text-red-600">{status.error.message}</p>}
+                {status.error && (
+                  <p className="mt-2 text-xs text-red-600 dark:text-red-400">{status.error.message}</p>
+                )}
               </div>
             )}
           </Card>
