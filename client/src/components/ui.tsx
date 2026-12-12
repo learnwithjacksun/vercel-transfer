@@ -1,6 +1,7 @@
 import { Check, ClipboardPaste, Copy, Eye, EyeOff } from 'lucide-react'
 import { useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes } from 'react'
 import { toast } from 'sonner'
+import { buttonClass, type ButtonVariant } from '../lib/styles'
 
 export const glass =
   'border border-white/60 bg-white/50 shadow-lg shadow-zinc-900/5 backdrop-blur-md backdrop-saturate-150 transition-colors hover:bg-white/70 dark:border-white/10 dark:bg-zinc-900/40 dark:shadow-black/30 dark:hover:bg-zinc-800/60'
@@ -143,13 +144,12 @@ export function Select({ ref, className = '', ...props }: SelectHTMLAttributes<H
   return <select ref={ref} className={`${control} ${className}`} {...props} />
 }
 
-export function Button({ className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement>) {
-  return (
-    <button
-      className={`inline-flex items-center justify-center gap-2 rounded-lg bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-zinc-700 dark:bg-zinc-100 dark:text-zinc-900 dark:hover:bg-zinc-300 disabled:cursor-not-allowed disabled:opacity-50 ${className}`}
-      {...props}
-    />
-  )
+export function Button({
+  className = '',
+  variant = 'primary',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }) {
+  return <button className={`${buttonClass(variant)} ${className}`} {...props} />
 }
 
 export function Spinner() {

@@ -1,12 +1,13 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { ExternalLink, KeyRound } from 'lucide-react'
-import { useState } from 'react'
+import { Check, ExternalLink, KeyRound } from 'lucide-react'
+import { useCallback, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { Footer, GitHubStars } from '../components/GitHub'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { TokenStatus } from '../components/TokenStatus'
+import { TransferModal } from '../components/TransferModal'
 import { Button, Card, CopyButton, Field, Input, SecretInput, Select, Spinner } from '../components/ui'
 import {
   type PaidFeatures,
@@ -45,6 +46,8 @@ export function TransferPage() {
   const { sourceToken, destToken, setSourceToken, setDestToken } = useTokens()
   const [projectSearch, setProjectSearch] = useState('')
   const [phase, setPhase] = useState<Phase>({ kind: 'idle' })
+  const [modalOpen, setModalOpen] = useState(false)
+  const closeModal = useCallback(() => setModalOpen(false), [])
 
   const {
     register,
@@ -120,7 +123,7 @@ export function TransferPage() {
         teamId: v.destTeamId,
         project: accepted.projectName || v.newProjectName || sourceName,
       })
-      toast.success('Transfer accepted. Waiting for Vercel to finish…')
+      setModalOpen(true)
     } catch (err) {
       toast.error((err as Error).message)
     }
@@ -313,41 +316,30 @@ export function TransferPage() {
               </div>
             )}
 
-            {phase.kind === 'transferring' && (
-              <div
-                className={`rounded-lg border p-4 text-sm ${
-                  done
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-200'
-                    : 'border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-800 dark:bg-zinc-950 dark:text-zinc-300'
-                }`}
-              >
-                {done ? (
-                  <p>
-                    Transfer complete. <strong>{phase.project}</strong> is now in{' '}
-                    {destTeam ? destTeam.name : 'the destination account'}.{' '}
-                    <a
-                      className="underline"
-                      href={`https://vercel.com/${destTeam?.slug ?? destMe.data?.username}/${phase.project}`}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      Open in Vercel
-                    </a>
-                  </p>
-                ) : (
-                  <p className="flex items-center gap-2">
-                    <Spinner /> Transferring <strong>{phase.project}</strong>. This can take 10 seconds to 10 minutes.
-                  </p>
-                )}
-                {status.error && (
-                  <p className="mt-2 text-xs text-red-600 dark:text-red-400">{status.error.message}</p>
-                )}
-              </div>
+            {phase.kind === 'transferring' && !modalOpen && (
+              <Button type="button" variant="secondary" onClick={() => setModalOpen(true)} className="w-full">
+                {done ? <Check className="h-4 w-4 text-emerald-600 dark:text-emerald-400" /> : <Spinner />}
+                <span className="truncate">
+                  {done ? 'Transfer complete. View details' : 'Transfer in progress. Show progress'}
+                </span>
+              </Button>
             )}
           </Card>
         </form>
         <Footer />
       </div>
+
+      {phase.kind === 'transferring' && (
+        <TransferModal
+          open={modalOpen}
+          onClose={closeModal}
+          project={phase.project}
+          destinationName={destTeam?.name ?? destMe.data?.username ?? 'destination account'}
+          projectUrl={`https://vercel.com/${destTeam?.slug ?? destMe.data?.username}/${phase.project}`}
+          done={Boolean(done)}
+          error={status.error?.message}
+        />
+      )}
     </div>
   )
 }
