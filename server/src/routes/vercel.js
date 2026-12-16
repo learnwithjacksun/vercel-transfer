@@ -109,4 +109,80 @@ router.get('/transfer/status', async (req, res) => {
   }
 })
 
+// Follows Vercel's `until` cursor. `complete` is false if there were more pages than we read.
+async function listAll(api, path, key, params, maxPages = 50) {
+  const items = []
+  let until
+  for (let page = 0; page < maxPages; page++) {
+    const { data } = await api.get(path, { params: { ...params, limit: 100, ...(until ? { until } : {}) } })
+    items.push(...data[key])
+    until = data.pagination?.next
+    if (!until) return { items, complete: true }
+  }
+  return { items, complete: false }
+}
+
+const domainName = z
+  .string()
+  .toLowerCase()
+  .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)+$/, 'Not a valid domain name')
+
+router.get('/domains', async (req, res) => {
+  const { items } = await listAll(client(req), '/v5/domains', 'domains', teamParam(req.query.teamId))
+  res.json(items.map((d) => ({ name: d.name })))
+})
+
+const domainQuerySchema = z.object({
+  teamId: z.string().optional(),
+  domain: domainName,
+})
+
+// Moving a domain deletes its aliases, except the ones that are project domains.
+// This lists both groups so they can be reviewed before the move.
+router.get('/domains/aliases', async (req, res) => {
+  const { teamId, domain } = parse(domainQuerySchema, req.query)
+  const api = client(req)
+
+  const { items, complete } = await listAll(api, '/v4/aliases', 'aliases', teamParam(teamId))
+  // Match on a dot boundary, so example.com doesn't pick up myexample.com.
+  const aliases = items.filter((a) => a.alias === domain || a.alias.endsWith(`.${domain}`))
+
+  const projectDomains = new Set()
+  for (const id of new Set(aliases.map((a) => a.projectId).filter(Boolean))) {
+    try {
+      const path = `/v9/projects/${encodeURIComponent(id)}/domains`
+      const result = await listAll(api, path, 'domains', teamParam(teamId))
+      for (const d of result.items) projectDomains.add(d.name)
+    } catch (err) {
+      // A project that no longer exists has no domains to keep.
+      if (err.response?.status !== 404) throw err
+    }
+  }
+
+  const names = [...new Set(aliases.map((a) => a.alias))].sort()
+  res.json({
+    removed: names.filter((name) => !projectDomains.has(name)),
+    kept: names.filter((name) => projectDomains.has(name)),
+    complete,
+  })
+})
+
+const moveSchema = z.object({
+  teamId: z.string().optional(),
+  domain: domainName,
+  destination: z.string().trim().min(1, 'Destination is required'),
+})
+
+router.post('/domains/move', async (req, res) => {
+  const { teamId, domain, destination } = parse(moveSchema, req.body)
+  // Same call that `vercel domains move` makes.
+  const { data } = await client(req).patch(
+    `/v4/domains/${encodeURIComponent(domain)}`,
+    { op: 'move-out', destination },
+    { params: teamParam(teamId) },
+  )
+  // Only pass on `moved`: the response can also carry a move token.
+  res.json({ moved: String(data.moved) === 'true' })
+})
+
 export default router

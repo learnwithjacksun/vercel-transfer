@@ -1,10 +1,10 @@
 import { Route, Routes } from 'react-router-dom'
-import { TransferPage } from './pages/TransferPage'
+import { HomePage } from './pages/HomePage'
 
 function App() {
   return (
     <Routes>
-      <Route path="/" element={<TransferPage />} />
+      <Route path="/" element={<HomePage />} />
     </Routes>
   )
 }

@@ -4,7 +4,9 @@ A small web app for moving a Vercel project from a team in one account to a team
 
 If you don't have a token for the destination account, the app gives you a claim link instead. Open it while logged into the destination account to finish the transfer.
 
-It is built on Vercel's official transfer API:
+The **Domain** tab moves a domain on its own, without a project. See [Moving a domain](#moving-a-domain).
+
+Project transfers are built on Vercel's official transfer API:
 
 - [Transferring projects](https://vercel.com/docs/projects/transferring-projects#starting-a-transfer)
 - [Claim deployments](https://vercel.com/docs/deployments/claim-deployments)
@@ -22,6 +24,12 @@ Browser (React)  ──/api──▶  Express server  ──Bearer token──�
 Without a destination token, step 2 happens in the browser instead, through `https://vercel.com/claim-deployment?code=…`.
 
 The Express server is there because browsers can't call `api.vercel.com` directly (CORS). It forwards each request and keeps nothing.
+
+### Domains
+
+1. **Check the aliases** with the source token: `GET /v4/aliases`. Moving a domain deletes its aliases except the ones that are project domains, so the app lists them for review first.
+2. **Move the domain** with the source token: `PATCH /v4/domains/{domain}` with `{ "op": "move-out", "destination": "…" }`. This is the call `vercel domains move` makes. Vercel's [REST docs](https://vercel.com/docs/rest-api/reference/endpoints/domains/update-or-move-apex-domain) list the endpoint as `v3` and don't document the `op` value.
+3. **Wait for acceptance**, if needed. When the source account isn't a member of the destination, Vercel emails the destination, who has 24 hours to accept. The app checks every 10 seconds until the domain shows up in the destination team (with a destination token) or leaves the source team (without one).
 
 ## Requirements
 
@@ -77,7 +85,15 @@ In development the client calls `/api/...` and Vite forwards those calls to `DEV
 2. **Destination:** paste the destination token, or leave it empty to get a claim link. Pick the destination team. Optionally set a new project name, and turn on Password Protection, Preview Deployment Suffix or concurrent builds for the destination.
 3. **Transfer:** click **Start transfer** (or **Create claim link**). The page shows progress and a link to the project once it has moved.
 
-### What moves and what doesn't
+### Moving a domain
+
+1. **Source:** paste the source token, then pick the team and the domain.
+2. **Destination:** paste the destination token and pick a team, or leave it empty and type a team slug, username or email.
+3. **Move:** click **Review move**. Check the aliases that will be removed, type the domain name to confirm and click **Move domain**.
+
+Only root domains can be moved. DNS records move with the domain; projects don't. See [Vercel's docs](https://vercel.com/docs/domains/working-with-domains/transfer-your-domain).
+
+### What moves with a project and what doesn't
 
 From [Vercel's docs](https://vercel.com/docs/projects/transferring-projects):
 
@@ -105,6 +121,9 @@ All routes need an `x-vercel-token` header.
 | `POST` | `/api/transfer/request` | Body `{ teamId?, project, returnUrl? }` → `{ code, claimUrl }` |
 | `POST` | `/api/transfer/accept` | Body `{ code, teamId?, newProjectName?, paidFeatures? }` |
 | `GET` | `/api/transfer/status?teamId=&project=` | `{ done, transferCompletedAt }` |
+| `GET` | `/api/domains?teamId=` | Domains in a team (or the personal account) |
+| `GET` | `/api/domains/aliases?teamId=&domain=` | `{ removed, kept, complete }`: what a move would do to the domain's aliases |
+| `POST` | `/api/domains/move` | Body `{ teamId?, domain, destination }` → `{ moved }` |
 
 Errors come back as `{ error: { code, message } }` with Vercel's status code.
 
@@ -113,7 +132,9 @@ Errors come back as `{ error: { code, message } }` with Vercel's status code.
 ```
 client/                 React 19 + Vite + TypeScript
   src/
-    pages/TransferPage.tsx   The transfer form and progress
+    pages/HomePage.tsx       Header and the Project / Domain tabs
+    pages/TransferPage.tsx   The project transfer form and progress
+    pages/DomainPage.tsx     The domain move form
     hooks/vercel.ts          React Query hooks for the API
     components/              UI parts, GitHub button and footer
     store/tokens.ts          Tokens, kept in memory (zustand)
